@@ -62,8 +62,11 @@ Route::prefix('bootstrap')->controller(FrontendController::class)->group(functio
 });
 
 Route::prefix('catalog')->controller(FrontendController::class)->group(function () {
+    Route::get('programmes', 'programmes');
     Route::get('taxonomy/families/{family}', 'educationFamilyTaxonomy')
         ->where('family', '[a-z0-9-_]+');
+    Route::get('taxonomy/levels/{level}/programmes', 'programmes')
+        ->where('level', '[a-z0-9-_]+');
     Route::get('taxonomy/levels/{level}', 'educationLevelTaxonomy')
         ->where('level', '[a-z0-9-_]+');
     Route::get('taxonomy/profiles/{profile}', 'higherEducationTaxonomy')

@@ -16,6 +16,10 @@ The API keeps the original flat education-level and product fields for existing 
 
 `GET /api/catalog/taxonomy/levels/{level}` returns the complete branch for one school level or higher-education profile.
 
+`GET /api/catalog/programmes` returns programmes across all upper-education profiles. Filter it with `level` (or `profile`), `department`/`department_id`, and `awarding_body`/`awarding_body_id`.
+
+`GET /api/catalog/taxonomy/levels/{level}/programmes` returns programmes for one upper-education level. For example, `/api/catalog/taxonomy/levels/diploma/programmes?department=ict-computing`.
+
 The existing `GET /api/catalog/taxonomy/profiles/{profile}` endpoint remains supported. Taxonomy responses include `taxonomy_revision`, `X-Taxonomy-Revision`, and `ETag`.
 
 ## Products

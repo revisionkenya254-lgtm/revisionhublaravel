@@ -162,6 +162,48 @@ class FrontendController extends Controller {
         ]);
     }
 
+    public function programmes(Request $request, ?string $level = null): JsonResponse
+    {
+        $requestedLevel = $level ?: $request->query('level', $request->query('profile'));
+        $configuredProfiles = array_keys(config('higher_education_taxonomy.profiles', []));
+
+        if (filled($requestedLevel)) {
+            $match = collect(app(TaxonomyCatalogRepository::class)->educationLevels())
+                ->first(fn (array $candidate) =>
+                    ($candidate['slug'] ?? null) === $requestedLevel
+                    || ($candidate['profile'] ?? null) === $requestedLevel
+                );
+            $profile = $match['profile'] ?? (in_array($requestedLevel, $configuredProfiles, true)
+                ? $requestedLevel
+                : null);
+
+            abort_unless($profile !== null && in_array($profile, $configuredProfiles, true), 404);
+            $profiles = [$profile];
+        } else {
+            $profiles = $configuredProfiles;
+        }
+
+        $programmes = app(HigherEducationTaxonomyRepository::class)->programmes($profiles, [
+            'department' => $request->query('department', $request->query('department_id')),
+            'awarding_body' => $request->query('awarding_body', $request->query('awarding_body_id')),
+        ]);
+
+        $revision = $this->taxonomyRevisionService->current();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $programmes,
+            'filters' => [
+                'level' => $requestedLevel,
+                'profiles' => $profiles,
+                'department' => $request->query('department', $request->query('department_id')),
+                'awarding_body' => $request->query('awarding_body', $request->query('awarding_body_id')),
+            ],
+            'taxonomy_revision' => $revision,
+        ])->header('X-Taxonomy-Revision', (string) $revision)
+            ->header('ETag', '"taxonomy-'.$revision.'"');
+    }
+
     private function taxonomyResponse(array $data): JsonResponse
     {
         $revision = $this->taxonomyRevisionService->current();

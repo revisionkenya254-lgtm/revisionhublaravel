@@ -9,6 +9,59 @@ use Modules\Course\app\Models\CourseCategory;
 
 class HigherEducationTaxonomyRepository
 {
+    public function programmes(array $profiles, array $filters = [], bool $publicOnly = true): array
+    {
+        $nodes = CourseCategory::query()
+            ->with('translation')
+            ->whereIn('taxonomy_profile', $profiles)
+            ->when($publicOnly, fn ($query) => $query->where('status', true))
+            ->orderBy('taxonomy_profile')->orderBy('order')->orderBy('id')
+            ->get();
+        $nodesById = $nodes->keyBy('id');
+
+        return $nodes
+            ->where('node_type', CourseCategory::TYPE_PROGRAMME)
+            ->map(function (CourseCategory $programme) use ($nodesById) {
+                $ancestors = collect();
+                $parentId = $programme->parent_id;
+
+                while ($parentId && ($parent = $nodesById->get($parentId))) {
+                    $ancestors->push($parent);
+                    $parentId = $parent->parent_id;
+                }
+
+                $department = $ancestors->firstWhere('node_type', CourseCategory::TYPE_DEPARTMENT);
+                $awardingBody = $ancestors->firstWhere('node_type', CourseCategory::TYPE_AWARDING_BODY);
+
+                return [
+                    'id' => $programme->id,
+                    'parent_id' => $programme->parent_id,
+                    'slug' => $programme->slug,
+                    'label' => $programme->name,
+                    'node_type' => $programme->node_type,
+                    'profile' => $programme->taxonomy_profile,
+                    'metadata' => $programme->taxonomy_metadata ?? (object) [],
+                    'awarding_body' => $this->programmeContextNode($awardingBody),
+                    'department' => $this->programmeContextNode($department),
+                    'path' => $ancestors->reverse()->map(fn (CourseCategory $node) => [
+                        'id' => $node->id,
+                        'slug' => $node->slug,
+                        'label' => $node->name,
+                        'node_type' => $node->node_type,
+                    ])->values()->all(),
+                ];
+            })
+            ->filter(fn (array $programme) => $this->matchesProgrammeContext(
+                $programme['department'],
+                $filters['department'] ?? null
+            ))
+            ->filter(fn (array $programme) => $this->matchesProgrammeContext(
+                $programme['awarding_body'],
+                $filters['awarding_body'] ?? null
+            ))
+            ->values()->all();
+    }
+
     public function profile(string $profile, bool $publicOnly = true): array
     {
         $root = CourseCategory::query()->with('translation')
@@ -195,5 +248,25 @@ class HigherEducationTaxonomyRepository
             'is_mandatory' => (bool) $assignment->is_mandatory,
             'display_order' => $assignment->display_order,
         ];
+    }
+
+    private function programmeContextNode(?CourseCategory $node): ?array
+    {
+        return $node ? [
+            'id' => $node->id,
+            'slug' => $node->slug,
+            'label' => $node->name,
+            'node_type' => $node->node_type,
+        ] : null;
+    }
+
+    private function matchesProgrammeContext(?array $context, mixed $filter): bool
+    {
+        if (! filled($filter)) {
+            return true;
+        }
+
+        return $context !== null
+            && ((string) $context['id'] === (string) $filter || $context['slug'] === (string) $filter);
     }
 }

@@ -123,6 +123,37 @@ class HigherEducationTaxonomyTest extends TestCase
         $this->assertStringContainsString('Common Units', $encoded);
     }
 
+    public function test_programmes_endpoint_can_be_scoped_by_upper_level_and_department(): void
+    {
+        $department = CourseCategory::where('taxonomy_profile', 'cdacc')
+            ->where('node_type', CourseCategory::TYPE_DEPARTMENT)
+            ->where('slug', 'agriculture-and-aquaculture-department')
+            ->firstOrFail();
+
+        $response = $this->getJson(
+            '/api/catalog/taxonomy/levels/cdacc/programmes?department='.$department->slug
+        )->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('filters.level', 'cdacc')
+            ->assertJsonPath('filters.profiles.0', 'cdacc');
+
+        $this->assertNotEmpty($response->json('data'));
+        $this->assertTrue(collect($response->json('data'))->every(
+            fn (array $programme) => $programme['profile'] === 'cdacc'
+                && $programme['node_type'] === CourseCategory::TYPE_PROGRAMME
+                && $programme['department']['id'] === $department->id
+        ));
+
+        $this->getJson('/api/catalog/programmes?profile=cdacc&department_id='.$department->id)
+            ->assertOk()
+            ->assertJsonCount(count($response->json('data')), 'data');
+    }
+
+    public function test_programmes_endpoint_rejects_a_lower_education_level(): void
+    {
+        $this->getJson('/api/catalog/taxonomy/levels/lower-primary/programmes')->assertNotFound();
+    }
+
     public function test_admin_can_open_cdacc_workspace_and_assign_units(): void
     {
         $admin = Admin::create([
