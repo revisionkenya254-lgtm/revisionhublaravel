@@ -25,7 +25,7 @@ jobs:
             cd $CORE_PATH
             git config --global --add safe.directory $CORE_PATH
 
-                       # Ensure git + remote always
+            # Ensure git + remote always
             if [ ! -d ".git" ]; then
               git init
               git branch -M main
@@ -41,6 +41,19 @@ jobs:
             composer install --no-dev --optimize-autoloader --no-interaction
 
             echo "Building frontend..."
+            export NVM_DIR="$HOME/.nvm"
+            if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+              echo "Installing NVM + Node 20 (first time only)..."
+              curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+            fi
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            if ! command -v node >/dev/null 2>&1; then
+              nvm install 20
+              nvm alias default 20
+            fi
+            nvm use 20
+            node -v
+            npm -v
             npm install
             npm run build
 
