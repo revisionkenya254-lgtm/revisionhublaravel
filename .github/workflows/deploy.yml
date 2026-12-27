@@ -40,18 +40,19 @@ jobs:
             echo "Installing PHP deps..."
             composer install --no-dev --optimize-autoloader --no-interaction
 
-            echo "Building frontend..."
-            export NVM_DIR="$HOME/.nvm"
-            if [ ! -s "$NVM_DIR/nvm.sh" ]; then
-              echo "Installing NVM + Node 20 (first time only)..."
-              curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+                        echo "Building frontend..."
+            export NODE_DIR="$HOME/.local/node"
+            if [ ! -x "$NODE_DIR/bin/node" ]; then
+              echo "Installing Node 20 binary (first time only)..."
+              mkdir -p "$HOME/.local"
+              cd "$HOME/.local"
+              curl -fsSL https://nodejs.org/dist/v20.19.0/node-v20.19.0-linux-x64.tar.xz -o node.tar.xz
+              tar -xf node.tar.xz
+              mv node-v20.19.0-linux-x64 node
+              rm node.tar.xz
+              cd $CORE_PATH
             fi
-            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-            if ! command -v node >/dev/null 2>&1; then
-              nvm install 20
-              nvm alias default 20
-            fi
-            nvm use 20
+            export PATH="$NODE_DIR/bin:$PATH"
             node -v
             npm -v
             npm install
