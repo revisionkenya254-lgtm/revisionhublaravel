@@ -23,6 +23,7 @@ jobs:
             
             echo "=== Deploying to $CORE_PATH ==="
             cd $CORE_PATH
+            git config --global --add safe.directory $CORE_PATH
 
             # First time setup if not a git repo
             if [ ! -d ".git" ]; then
@@ -36,7 +37,8 @@ jobs:
             fi
 
             echo "Pulling latest..."
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
 
             echo "Installing PHP deps..."
             composer install --no-dev --optimize-autoloader --no-interaction
