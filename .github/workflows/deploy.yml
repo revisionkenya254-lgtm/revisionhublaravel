@@ -25,16 +25,13 @@ jobs:
             cd $CORE_PATH
             git config --global --add safe.directory $CORE_PATH
 
-            # First time setup if not a git repo
+                       # Ensure git + remote always
             if [ ! -d ".git" ]; then
-              echo "Initializing git..."
               git init
-              git remote add origin https://github.com/revisionkenya254-lgtm/revisionhublaravel.git || true
-              git fetch origin main
-              git reset --hard origin/main
               git branch -M main
-              git branch --set-upstream-to=origin/main main || true
             fi
+            git remote remove origin || true
+            git remote add origin https://github.com/revisionkenya254-lgtm/revisionhublaravel.git
 
             echo "Pulling latest..."
             git fetch origin main
