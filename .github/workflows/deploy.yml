@@ -19,7 +19,7 @@ jobs:
           port: ${{ secrets.VPS_PORT }}
           script: |
             set -e
-            CORE_PATH="/home/revisionhub/htdocs/revisionhubkenya.com"
+            CORE_PATH="/home/revisionhubkenya/htdocs/revisionhubkenya.com"
             
             echo "=== Deploying to $CORE_PATH ==="
             cd $CORE_PATH
